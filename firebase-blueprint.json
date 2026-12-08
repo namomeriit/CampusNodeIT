@@ -1,0 +1,228 @@
+{
+  "entities": {
+    "Department": {
+      "title": "College Department",
+      "description": "An academic or administrative department within the college.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the IT administrator managing this department."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Department display name (e.g., Computer Science, Central Library)."
+        },
+        "headName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Optional department coordinator or HOD contact name."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the department was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the department was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "headName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Device": {
+      "title": "IT Device",
+      "description": "A tracked hardware or network asset in the college IT department.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the IT administrator managing this device."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Hostname or asset label of the device."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["pc", "printer", "cctv", "router", "switch"],
+          "description": "Device classification."
+        },
+        "department": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "College department or unit assigned to this device."
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Campus building, room, lab, or corridor location."
+        },
+        "ipAddress": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 45,
+          "pattern": "^((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$",
+          "description": "Static or reserved IPv4 address."
+        },
+        "macAddress": {
+          "type": "string",
+          "minLength": 17,
+          "maxLength": 17,
+          "pattern": "^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$",
+          "description": "Hardware MAC address (AA:BB:CC:DD:EE:FF)."
+        },
+        "powerStatus": {
+          "type": "string",
+          "enum": ["on", "off"],
+          "description": "Current power state of the device."
+        },
+        "internetStatus": {
+          "type": "string",
+          "enum": ["connected", "disconnected"],
+          "description": "Current internet/network connectivity state."
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Optional rack port, VLAN, or hardware notes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the device was registered."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last status or detail update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "category",
+        "location",
+        "ipAddress",
+        "macAddress",
+        "powerStatus",
+        "internetStatus",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Issue": {
+      "title": "Device Issue",
+      "description": "A hardware, network, or maintenance incident logged against a tracked device.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the IT administrator managing this issue."
+        },
+        "deviceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Document ID of the affected device."
+        },
+        "deviceName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Snapshot name of the affected device."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Short summary of the fault or incident."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000,
+          "description": "Diagnostic notes, error codes, or steps taken."
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["low", "medium", "high", "critical"],
+          "description": "Operational severity level."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "in_progress", "resolved"],
+          "description": "Current resolution stage."
+        },
+        "reportedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Technician or lab coordinator who logged the issue."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the issue was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the issue was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "deviceId",
+        "deviceName",
+        "title",
+        "description",
+        "severity",
+        "status",
+        "reportedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/departments/{departmentId}": {
+      "schema": { "$ref": "#/entities/Department" },
+      "description": "College departments managed by each authenticated IT administrator."
+    },
+    "/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/Device" },
+      "description": "College IT devices tracked by each authenticated administrator."
+    },
+    "/issues/{issueId}": {
+      "schema": { "$ref": "#/entities/Issue" },
+      "description": "Incident and fault logs linked to tracked IT devices."
+    }
+  }
+}

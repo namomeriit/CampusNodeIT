@@ -1,0 +1,68 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  body {
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  .font-mono, code, pre {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+}
+
+@keyframes status-flow {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes signal-pulse {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-status-flow {
+  animation: status-flow 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-signal-bar-1 {
+  animation: signal-pulse 1.6s ease-in-out infinite;
+  animation-delay: 0ms;
+}
+
+.animate-signal-bar-2 {
+  animation: signal-pulse 1.6s ease-in-out infinite;
+  animation-delay: 200ms;
+}
+
+.animate-signal-bar-3 {
+  animation: signal-pulse 1.6s ease-in-out infinite;
+  animation-delay: 400ms;
+}
+
+.animate-signal-bar-4 {
+  animation: signal-pulse 1.6s ease-in-out infinite;
+  animation-delay: 600ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-status-flow,
+  .animate-signal-bar-1,
+  .animate-signal-bar-2,
+  .animate-signal-bar-3,
+  .animate-signal-bar-4 {
+    animation: none;
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "CampusNode IT — Device & Network Tracker",
+  "description": "College IT department dashboard for tracking PCs, printers, CCTV cameras, routers, and switches with IP/MAC registry, live power and internet status bars, and issue tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

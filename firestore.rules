@@ -1,0 +1,258 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Validation Blueprints
+    function isValidDepartment(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'name',
+          'headName',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'name',
+          'headName',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.ownerId) &&
+        data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 80 &&
+        data.headName is string &&
+        data.headName.size() <= 80 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDevice(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'name',
+          'category',
+          'location',
+          'ipAddress',
+          'macAddress',
+          'powerStatus',
+          'internetStatus',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'name',
+          'category',
+          'department',
+          'location',
+          'ipAddress',
+          'macAddress',
+          'powerStatus',
+          'internetStatus',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.ownerId) &&
+        data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 80 &&
+        data.category in ['pc', 'printer', 'cctv', 'router', 'switch'] &&
+        (!('department' in data) || (data.department is string && data.department.size() <= 80)) &&
+        data.location is string &&
+        data.location.size() >= 1 &&
+        data.location.size() <= 100 &&
+        data.ipAddress is string &&
+        data.ipAddress.size() >= 7 &&
+        data.ipAddress.size() <= 45 &&
+        data.ipAddress.matches('^((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$') &&
+        data.macAddress is string &&
+        data.macAddress.size() == 17 &&
+        data.macAddress.matches('^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$') &&
+        data.powerStatus in ['on', 'off'] &&
+        data.internetStatus in ['connected', 'disconnected'] &&
+        data.notes is string &&
+        data.notes.size() <= 500 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidIssue(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'deviceId',
+          'deviceName',
+          'title',
+          'description',
+          'severity',
+          'status',
+          'reportedBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'deviceId',
+          'deviceName',
+          'title',
+          'description',
+          'severity',
+          'status',
+          'reportedBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.ownerId) &&
+        isValidId(data.deviceId) &&
+        data.deviceName is string &&
+        data.deviceName.size() >= 1 &&
+        data.deviceName.size() <= 80 &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 120 &&
+        data.description is string &&
+        data.description.size() <= 1000 &&
+        data.severity in ['low', 'medium', 'high', 'critical'] &&
+        data.status in ['open', 'in_progress', 'resolved'] &&
+        data.reportedBy is string &&
+        data.reportedBy.size() >= 1 &&
+        data.reportedBy.size() <= 80 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // College Departments Collection
+    match /departments/{departmentId} {
+      allow get: if isSignedIn() && isValidId(departmentId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(departmentId) &&
+        isValidDepartment(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(departmentId) &&
+        existing().ownerId == request.auth.uid &&
+        isValidDepartment(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'headName', 'updatedAt']);
+
+      allow delete: if isVerifiedUser() && isValidId(departmentId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Tracked IT Devices Collection
+    match /devices/{deviceId} {
+      allow get: if isSignedIn() && isValidId(deviceId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(deviceId) &&
+        isValidDevice(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(deviceId) &&
+        existing().ownerId == request.auth.uid &&
+        isValidDevice(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['powerStatus', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['internetStatus', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['powerStatus', 'internetStatus', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name',
+            'category',
+            'department',
+            'location',
+            'ipAddress',
+            'macAddress',
+            'powerStatus',
+            'internetStatus',
+            'notes',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(deviceId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Device Issues Collection
+    match /issues/{issueId} {
+      allow get: if isSignedIn() && isValidId(issueId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(issueId) &&
+        isValidIssue(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/devices/$(incoming().deviceId)) &&
+        get(/databases/$(database)/documents/devices/$(incoming().deviceId)).data.ownerId == request.auth.uid;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(issueId) &&
+        existing().ownerId == request.auth.uid &&
+        existing().status != 'resolved' &&
+        isValidIssue(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().deviceId == existing().deviceId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'description',
+            'severity',
+            'status',
+            'deviceName',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(issueId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}
