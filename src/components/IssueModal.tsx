@@ -12,6 +12,11 @@ interface IssueModalProps {
   isOpen: boolean;
   devices: Device[];
   preselectedDeviceId?: string;
+  prefillData?: {
+    title: string;
+    severity: IssueSeverity;
+    description: string;
+  } | null;
   defaultReporter: string;
   onClose: () => void;
   onSubmit: (values: IssueFormValues) => Promise<void>;
@@ -21,6 +26,7 @@ export function IssueModal({
   isOpen,
   devices,
   preselectedDeviceId,
+  prefillData,
   defaultReporter,
   onClose,
   onSubmit,
@@ -41,15 +47,15 @@ export function IssueModal({
     if (!isOpen) return;
     setValues({
       deviceId: preselectedDeviceId || devices[0]?.id || '',
-      title: '',
-      description: '',
-      severity: 'medium',
+      title: prefillData?.title || '',
+      description: prefillData?.description || '',
+      severity: prefillData?.severity || 'medium',
       status: 'open',
-      reportedBy: defaultReporter || 'IT Technician',
+      reportedBy: defaultReporter || 'Medical College Staff',
     });
     setErrors({});
     setSubmitError(null);
-  }, [isOpen, preselectedDeviceId, devices, defaultReporter]);
+  }, [isOpen, preselectedDeviceId, prefillData, devices, defaultReporter]);
 
   if (!isOpen) return null;
 
@@ -282,7 +288,7 @@ export function IssueModal({
             <button
               type="submit"
               disabled={submitting || devices.length === 0}
-              className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="px-4 py-2 text-sm font-medium text-white bg-teal-600 hover:bg-teal-700 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               {submitting ? 'Logging...' : 'Log Issue'}
             </button>

@@ -20,9 +20,11 @@ import {
 } from 'firebase/firestore';
 import {
   AlertCircle,
+  BotMessageSquare,
   Building2,
   Camera,
   LayoutGrid,
+  LifeBuoy,
   LogOut,
   Menu,
   Monitor,
@@ -31,6 +33,7 @@ import {
   Plus,
   Printer,
   Router,
+  Stethoscope,
   Sun,
   X,
 } from 'lucide-react';
@@ -56,12 +59,17 @@ import type {
   StatusFilter,
 } from './types';
 import { FleetStatusOverview } from './components/AnimatedStatusBars';
+import {
+  AiHelpAssistant,
+  type AssistantSuggestedIssue,
+} from './components/AiHelpAssistant';
 import { DepartmentsView } from './components/DepartmentsView';
 import { DeviceDetailDrawer } from './components/DeviceDetailDrawer';
 import { DeviceFormModal } from './components/DeviceFormModal';
 import { DeviceRegistryTable } from './components/DeviceRegistryTable';
 import { IssueModal } from './components/IssueModal';
 import { IssuesView } from './components/IssuesView';
+import { StaffHelpdeskView } from './components/StaffHelpdeskView';
 
 const THEME_STORAGE_KEY = 'campusnode_theme';
 
@@ -88,6 +96,10 @@ export default function App() {
   const [issueTargetDeviceId, setIssueTargetDeviceId] = useState<
     string | undefined
   >(undefined);
+  const [issuePrefill, setIssuePrefill] =
+    useState<AssistantSuggestedIssue | null>(null);
+  const [aiWidgetOpen, setAiWidgetOpen] = useState(false);
+  const [queuedAiPrompt, setQueuedAiPrompt] = useState<string | null>(null);
   const [selectedDeviceId, setSelectedDeviceId] = useState<string | null>(null);
   const [seeding, setSeeding] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -723,10 +735,11 @@ export default function App() {
   const navItems: {
     id: ActiveNavSection;
     label: string;
-    count: number;
+    count?: number;
     icon: typeof LayoutGrid;
   }[] = [
     { id: 'all', label: 'All Devices', count: categoryCounts.all, icon: LayoutGrid },
+    { id: 'helpdesk', label: 'Staff Helpdesk', icon: LifeBuoy },
     { id: 'pc', label: 'PCs & Labs', count: categoryCounts.pc, icon: Monitor },
     { id: 'printer', label: 'Printers', count: categoryCounts.printer, icon: Printer },
     { id: 'cctv', label: 'CCTV Cameras', count: categoryCounts.cctv, icon: Camera },
@@ -769,8 +782,9 @@ export default function App() {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col">
         <header className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between">
-          <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 font-display whitespace-nowrap shrink-0">
-            CampusNode IT
+          <span className="inline-flex items-center gap-2 text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 font-display whitespace-nowrap shrink-0">
+            <Stethoscope className="w-5 h-5 text-teal-600 dark:text-teal-400" />
+            MedCampus IT Help
           </span>
           <button
             type="button"
@@ -785,36 +799,36 @@ export default function App() {
         <main className="flex-1 flex items-center justify-center p-6">
           <div className="max-w-lg w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-8 space-y-6">
             <div className="space-y-2">
-              <p className="text-xs font-medium text-blue-600 dark:text-blue-400">
-                College IT Department Operations
+              <p className="text-xs font-medium text-teal-700 dark:text-teal-400">
+                Medical College & Teaching Hospital IT Portal
               </p>
               <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 [text-wrap:balance]">
-                Track every campus PC, printer, CCTV, router, and switch
+                IT Helpdesk & Clinical Infrastructure Tracker
               </h1>
               <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                Keep an accurate IP and MAC address inventory, toggle live
-                power and internet connection status bars, and log device
-                issues across every building.
+                Monitor lab PCs, OPD printers, ward CCTV cameras, routers, and
+                switches across every medical department—and help faculty and
+                hospital staff raise or troubleshoot IT issues with AI.
               </p>
             </div>
 
             <div className="divide-y divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg text-sm">
               <div className="px-4 py-3 flex items-center gap-3">
-                <Monitor className="w-4 h-4 text-slate-500 shrink-0" />
+                <LifeBuoy className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
                 <span className="text-slate-700 dark:text-slate-300">
-                  IPv4 & MAC address directory for labs, offices, and racks
+                  Staff IT Helpdesk for doctors, lab technicians, and faculty
                 </span>
               </div>
               <div className="px-4 py-3 flex items-center gap-3">
-                <Network className="w-4 h-4 text-slate-500 shrink-0" />
+                <BotMessageSquare className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
                 <span className="text-slate-700 dark:text-slate-300">
-                  Animated ON/OFF power and internet connection tracking bars
+                  AI IT Assistant for quick troubleshooting and ticket drafting
                 </span>
               </div>
               <div className="px-4 py-3 flex items-center gap-3">
-                <AlertCircle className="w-4 h-4 text-slate-500 shrink-0" />
+                <Network className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
                 <span className="text-slate-700 dark:text-slate-300">
-                  Fault & issue diagnostics synced safely to your account
+                  IP/MAC registry with live ON/OFF power & internet status bars
                 </span>
               </div>
             </div>
@@ -829,7 +843,7 @@ export default function App() {
               type="button"
               onClick={() => void handleSignIn()}
               disabled={signingIn}
-              className="w-full py-2.5 px-4 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-lg transition-colors"
+              className="w-full py-2.5 px-4 text-sm font-medium text-white bg-teal-600 hover:bg-teal-700 disabled:opacity-50 rounded-lg transition-colors"
             >
               {signingIn ? 'Signing in...' : 'Sign in with Google'}
             </button>
@@ -844,8 +858,9 @@ export default function App() {
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
         <div className="h-16 px-5 flex items-center border-b border-slate-200 dark:border-slate-800">
-          <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 font-display whitespace-nowrap shrink-0">
-            CampusNode IT
+          <span className="inline-flex items-center gap-2 text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 font-display whitespace-nowrap shrink-0">
+            <Stethoscope className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+            MedCampus IT Help
           </span>
         </div>
 
@@ -860,7 +875,7 @@ export default function App() {
                 onClick={() => setActiveSection(item.id)}
                 className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
                   active
-                    ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100'
+                    ? 'bg-teal-50 dark:bg-teal-950/40 text-teal-800 dark:text-teal-300'
                     : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-100'
                 }`}
               >
@@ -868,15 +883,17 @@ export default function App() {
                   <Icon className="w-4 h-4 shrink-0" />
                   <span className="truncate">{item.label}</span>
                 </span>
-                <span
-                  className={`text-xs font-mono tabular-nums ${
-                    item.id === 'issues' && item.count > 0
-                      ? 'text-red-600 dark:text-red-400 font-semibold'
-                      : 'text-slate-400 dark:text-slate-500'
-                  }`}
-                >
-                  {item.count}
-                </span>
+                {typeof item.count === 'number' && (
+                  <span
+                    className={`text-xs font-mono tabular-nums ${
+                      item.id === 'issues' && item.count > 0
+                        ? 'text-red-600 dark:text-red-400 font-semibold'
+                        : 'text-slate-400 dark:text-slate-500'
+                    }`}
+                  >
+                    {item.count}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -925,8 +942,9 @@ export default function App() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="h-16 px-5 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
-              <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 font-display">
-                CampusNode IT
+              <span className="inline-flex items-center gap-2 text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 font-display">
+                <Stethoscope className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                MedCampus IT Help
               </span>
               <button
                 type="button"
@@ -952,7 +970,7 @@ export default function App() {
                     }}
                     className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors ${
                       active
-                        ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100'
+                        ? 'bg-teal-50 dark:bg-teal-950/40 text-teal-800 dark:text-teal-300'
                         : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50'
                     }`}
                   >
@@ -960,9 +978,11 @@ export default function App() {
                       <Icon className="w-4 h-4" />
                       <span>{item.label}</span>
                     </span>
-                    <span className="text-xs font-mono tabular-nums text-slate-400">
-                      {item.count}
-                    </span>
+                    {typeof item.count === 'number' && (
+                      <span className="text-xs font-mono tabular-nums text-slate-400">
+                        {item.count}
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -1009,7 +1029,7 @@ export default function App() {
             </button>
             <div className="flex items-center gap-2 text-sm min-w-0">
               <span className="text-slate-400 dark:text-slate-500 hidden sm:inline">
-                College IT
+                Medical College IT
               </span>
               <span
                 className="text-slate-400 dark:text-slate-500 hidden sm:inline"
@@ -1029,7 +1049,7 @@ export default function App() {
               setEditingDevice(null);
               setDeviceModalOpen(true);
             }}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
           >
             <Plus className="w-4 h-4" />
             Add Device
@@ -1054,13 +1074,29 @@ export default function App() {
           {/* Animated Status Bars Overview */}
           <FleetStatusOverview devices={devices} issues={issues} />
 
-          {activeSection === 'issues' ? (
+          {activeSection === 'helpdesk' ? (
+            <StaffHelpdeskView
+              departments={departments}
+              devices={devices}
+              defaultReporter={user.displayName || 'Medical College Staff'}
+              onSubmitIssue={handleCreateIssue}
+              onAskAiWithPrompt={(promptText) => {
+                setQueuedAiPrompt(promptText);
+                setAiWidgetOpen(true);
+              }}
+              onOpenAddDevice={() => {
+                setEditingDevice(null);
+                setDeviceModalOpen(true);
+              }}
+            />
+          ) : activeSection === 'issues' ? (
             <IssuesView
               issues={issues}
               devices={devices}
               loading={loadingData}
               onOpenLogIssue={(deviceId) => {
                 setIssueTargetDeviceId(deviceId);
+                setIssuePrefill(null);
                 setIssueModalOpen(true);
               }}
               onUpdateStatus={handleUpdateIssueStatus}
@@ -1104,6 +1140,7 @@ export default function App() {
               onDeleteDevice={handleDeleteDevice}
               onOpenLogIssue={(deviceId) => {
                 setIssueTargetDeviceId(deviceId);
+                setIssuePrefill(null);
                 setIssueModalOpen(true);
               }}
               onOpenAddDevice={() => {
@@ -1140,10 +1177,12 @@ export default function App() {
         isOpen={issueModalOpen}
         devices={devices}
         preselectedDeviceId={issueTargetDeviceId}
-        defaultReporter={user.displayName || 'IT Technician'}
+        prefillData={issuePrefill}
+        defaultReporter={user.displayName || 'Medical College Staff'}
         onClose={() => {
           setIssueModalOpen(false);
           setIssueTargetDeviceId(undefined);
+          setIssuePrefill(null);
         }}
         onSubmit={handleCreateIssue}
       />
@@ -1165,6 +1204,23 @@ export default function App() {
         }}
         onUpdateIssueStatus={handleUpdateIssueStatus}
         onDeleteIssue={handleDeleteIssue}
+      />
+
+      {/* Bottom-Right Animated Wiggle AI IT Assistant Widget */}
+      <AiHelpAssistant
+        isOpen={aiWidgetOpen}
+        onToggleOpen={() => setAiWidgetOpen((prev) => !prev)}
+        onClose={() => setAiWidgetOpen(false)}
+        devices={devices}
+        issues={issues}
+        departments={departments}
+        queuedPrompt={queuedAiPrompt}
+        onConsumeQueuedPrompt={() => setQueuedAiPrompt(null)}
+        onCreateTicketFromAi={(suggestion) => {
+          setIssueTargetDeviceId(undefined);
+          setIssuePrefill(suggestion);
+          setIssueModalOpen(true);
+        }}
       />
     </div>
   );

@@ -73,6 +73,7 @@ export interface IssueFormValues {
 
 export type ActiveNavSection =
   | 'all'
+  | 'helpdesk'
   | 'pc'
   | 'printer'
   | 'cctv'
